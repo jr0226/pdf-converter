@@ -1,0 +1,7 @@
+services:
+  pdf-converter:
+    build: .
+    container_name: pdf-converter
+    ports:
+      - "8090:8090"
+    restart: unless-stopped
