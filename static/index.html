@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DocuForge — Self-Hosted Document Converter</title>
+  <title>DocuForge — Circular Radial Document Converter</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -13,248 +13,234 @@
       --text: #e6edf3;
       --muted: #8b949e;
       --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --accent-glow: rgba(59, 130, 246, 0.55);
       --success: #10b981;
       --warning: #f59e0b;
       --danger: #ef4444;
-      --radius: 12px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at top right, #141b2d 0%, var(--bg) 55%);
+      background: radial-gradient(circle at top center, #151e32 0%, var(--bg) 60%);
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
     .container {
-      max-width: 980px;
+      max-width: 860px;
       margin: 0 auto;
-      padding: 28px 20px 60px;
+      padding: 24px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
     header {
+      width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
+      width: 38px; height: 38px; border-radius: 10px;
       background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 18px;
-      color: #fff;
-      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 17px; color: #fff;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
     }
-
-    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
-    .subtitle { font-size: 0.85rem; color: var(--muted); }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.82rem; color: var(--muted); }
 
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      user-select: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border);
+      cursor: pointer; user-select: none;
     }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--warning);
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
     .status-pill.online .dot { background: var(--success); }
 
-    .tabs {
-      display: flex;
-      gap: 8px;
-      background: var(--surface);
-      padding: 6px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      margin-bottom: 20px;
-      overflow-x: auto;
+    .wheel-stage {
+      position: relative;
+      width: min(500px, 92vw);
+      height: min(500px, 92vw);
+      display: grid;
+      place-items: center;
+      margin: 8px 0 20px;
     }
 
-    .tab-btn {
-      flex: 1;
-      min-width: 120px;
-      padding: 10px 14px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.9rem;
+    svg.radial-wheel {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.45));
+    }
+
+    .wedge-group {
       cursor: pointer;
-      transition: all 0.18s ease;
+      transform-origin: 250px 250px;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
     }
 
-    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    .wedge-path {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 2;
+      transition: fill 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    .wedge-group:hover .wedge-path,
+    .wedge-group.drag-active .wedge-path {
+      fill: #1c263b;
+      stroke: var(--accent);
+      stroke-width: 3;
     }
 
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: var(--radius);
-      padding: 40px 20px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      background: rgba(26, 33, 48, 0.45);
+    .wedge-group.drag-active {
+      transform: scale(1.045);
+      filter: drop-shadow(0 0 18px var(--accent-glow));
     }
 
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--accent);
-      background: rgba(59, 130, 246, 0.08);
+    .wedge-group:hover {
+      transform: scale(1.02);
     }
 
-    .dropzone-icon { font-size: 2rem; margin-bottom: 8px; }
-    .dropzone h3 { font-size: 1.05rem; margin-bottom: 4px; }
-    .dropzone p { font-size: 0.85rem; color: var(--muted); }
+    .wedge-label {
+      fill: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-anchor: middle;
+      pointer-events: none;
+    }
 
-    .controls {
+    .wedge-sub {
+      fill: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .center-hub {
+      position: absolute;
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #1e273a, #101520);
+      border: 2px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      margin-top: 18px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      pointer-events: none;
+      box-shadow: 0 0 28px rgba(0, 0, 0, 0.6);
     }
 
-    .control-group {
+    .hub-ring {
+      position: absolute;
+      inset: -6px;
+      width: 160px;
+      height: 160px;
+      transform: rotate(-90deg);
+    }
+
+    .hub-ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.06);
+      stroke-width: 5;
+    }
+
+    .hub-ring-fg {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 452.39;
+      stroke-dashoffset: 452.39;
+      transition: stroke-dashoffset 0.25s ease;
+    }
+
+    .hub-title { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .hub-sub { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+
+    .downloads-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .downloads-header {
       display: flex;
+      justify-content: space-between;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+      margin-bottom: 12px;
     }
 
-    label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
-
-    select, input[type="text"], input[type="number"] {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
-      outline: none;
-    }
-    select:focus, input:focus { border-color: var(--accent); }
+    .downloads-header h2 { font-size: 0.95rem; font-weight: 700; }
 
     .btn {
-      padding: 9px 16px;
+      padding: 7px 13px;
       border-radius: 8px;
       border: none;
       font-weight: 600;
-      font-size: 0.88rem;
+      font-size: 0.8rem;
       cursor: pointer;
-      transition: all 0.16s ease;
+      text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: background 0.16s ease;
     }
 
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary:hover:not(:disabled) { background: #2563eb; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-ghost:hover { background: #232c3f; }
+    .btn-ghost:hover { background: #242e42; }
 
-    .queue {
-      margin-top: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .queue-list { display: flex; flex-direction: column; gap: 8px; }
+    .queue-empty { font-size: 0.82rem; color: var(--muted); text-align: center; padding: 12px 0; }
 
     .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      align-items: center;
+      padding: 10px 12px;
     }
 
-    .file-meta { min-width: 0; }
-    .file-name {
-      font-weight: 600;
-      font-size: 0.9rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .item-info { min-width: 0; }
+    .item-name {
+      font-size: 0.86rem; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .file-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-
-    .progress-wrap {
-      grid-column: 1 / -1;
-      height: 6px;
-      background: #0f141e;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #3b82f6, #10b981);
-      transition: width 0.25s ease;
-    }
+    .item-meta { font-size: 0.74rem; color: var(--muted); }
 
     .badge {
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--muted);
+      font-size: 0.72rem; font-weight: 600;
+      padding: 4px 8px; border-radius: 6px;
+      background: rgba(59, 130, 246, 0.16); color: #60a5fa;
     }
-    .badge.done { background: rgba(16, 185, 129, 0.16); color: var(--success); }
     .badge.error { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
-    .badge.working { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
-
     .hidden { display: none !important; }
-    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -264,7 +250,7 @@
         <div class="logo">DF</div>
         <div>
           <h1>DocuForge</h1>
-          <div class="subtitle">Self-Hosted Document Converter &amp; PDF Toolkit</div>
+          <div class="subtitle">Drop files onto any wedge or click to convert</div>
         </div>
       </div>
       <div id="statusPill" class="status-pill" title="Click to toggle Demo Mode">
@@ -273,98 +259,74 @@
       </div>
     </header>
 
-    <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="convert">Convert</button>
-      <button class="tab-btn" data-tab="merge">PDF Merge</button>
-      <button class="tab-btn" data-tab="split">PDF Split</button>
-      <button class="tab-btn" data-tab="compress">PDF Compress</button>
+    <div class="wheel-stage">
+      <svg id="radialWheel" class="radial-wheel" viewBox="0 0 500 500" aria-label="Document Conversion Wheel"></svg>
+      <div class="center-hub">
+        <svg class="hub-ring" viewBox="0 0 160 160">
+          <circle class="hub-ring-bg" cx="80" cy="80" r="72"></circle>
+          <circle id="hubRingFg" class="hub-ring-fg" cx="80" cy="80" r="72"></circle>
+        </svg>
+        <div id="hubTitle" class="hub-title">Ready</div>
+        <div id="hubSub" class="hub-sub">Drop on a slice</div>
+      </div>
     </div>
 
-    <div class="card">
-      <input id="fileInput" type="file" multiple class="hidden" />
-      <div id="dropzone" class="dropzone">
-        <div class="dropzone-icon">📄</div>
-        <h3 id="dropTitle">Drop files here or click to browse</h3>
-        <p id="dropDesc">Supports Word (.docx/.doc), Excel (.xlsx/.xls), PowerPoint (.pptx), PDF, and Images (.png/.jpg)</p>
-      </div>
+    <input id="fileInput" type="file" multiple class="hidden" />
 
-      <div class="controls">
-        <div class="control-group" id="convertControls">
-          <label for="targetFormat">Target Format</label>
-          <select id="targetFormat">
-            <option value="pdf">PDF (.pdf)</option>
-            <option value="docx">Word (.docx)</option>
-            <option value="xlsx">Excel (.xlsx)</option>
-            <option value="pptx">PowerPoint (.pptx)</option>
-            <option value="png">PNG Image (.png)</option>
-            <option value="jpg">JPG Image (.jpg)</option>
-          </select>
-        </div>
-
-        <div class="control-group hidden" id="splitControls">
-          <label for="splitPages">Page Range (e.g. 1-3,5)</label>
-          <input id="splitPages" type="text" placeholder="All pages (1 per file)" />
-        </div>
-
-        <div class="control-group hidden" id="compressControls">
-          <label for="compressQuality">Compression</label>
-          <select id="compressQuality">
-            <option value="medium">Balanced (Recommended)</option>
-            <option value="high">High Compression (Smallest)</option>
-            <option value="low">Low Compression (Best Quality)</option>
-          </select>
-        </div>
-
-        <div class="control-group">
+    <div class="downloads-card">
+      <div class="downloads-header">
+        <h2>Completed Conversions</h2>
+        <div style="display:flex; gap:8px;">
           <button id="clearBtn" class="btn btn-ghost" type="button">Clear</button>
-          <button id="runBtn" class="btn btn-primary" type="button" disabled>Start</button>
+          <button id="downloadAllBtn" class="btn btn-primary" type="button" disabled>Download All (.zip)</button>
         </div>
       </div>
-
-      <div id="queue" class="queue"></div>
-      <div id="demoHint" class="hint hidden">
-        Offline Demo Mode active: files stay in your browser and conversions are simulated with mock downloads.
+      <div id="queueList" class="queue-list">
+        <div class="queue-empty">No files converted yet. Drag a file onto any wedge above.</div>
       </div>
     </div>
   </div>
 
   <script>
+    const WEDGE_DEFS = [
+      { id: "to-pdf", label: "To PDF", sub: ".docx, .xlsx, .pptx, img", accept: ".docx,.doc,.xlsx,.xls,.pptx,.txt,.png,.jpg,.jpeg", endpoint: "/api/convert", target: "pdf", multi: true },
+      { id: "to-word", label: "To Word", sub: ".pdf → .docx", accept: ".pdf", endpoint: "/api/convert", target: "docx", multi: true },
+      { id: "to-excel", label: "To Excel", sub: ".pdf → .xlsx", accept: ".pdf", endpoint: "/api/convert", target: "xlsx", multi: true },
+      { id: "to-image", label: "To Image", sub: ".pdf → .png zip", accept: ".pdf", endpoint: "/api/convert", target: "png", multi: true },
+      { id: "compress", label: "Compress PDF", sub: "Shrink .pdf size", accept: ".pdf", endpoint: "/api/pdf/compress", target: "pdf", multi: true },
+      { id: "merge", label: "Merge PDFs", sub: "Combine .pdf files", accept: ".pdf", endpoint: "/api/pdf/merge", target: "pdf", multi: true },
+    ];
+
     const state = {
-      tab: "convert",
-      files: [],
       demoMode: window.location.protocol === "file:",
+      activeWedge: null,
+      items: [],
     };
 
     const els = {
+      wheel: document.getElementById("radialWheel"),
+      fileInput: document.getElementById("fileInput"),
+      hubRingFg: document.getElementById("hubRingFg"),
+      hubTitle: document.getElementById("hubTitle"),
+      hubSub: document.getElementById("hubSub"),
+      queueList: document.getElementById("queueList"),
+      clearBtn: document.getElementById("clearBtn"),
+      downloadAllBtn: document.getElementById("downloadAllBtn"),
       statusPill: document.getElementById("statusPill"),
       statusText: document.getElementById("statusText"),
-      tabs: document.querySelectorAll(".tab-btn"),
-      dropzone: document.getElementById("dropzone"),
-      fileInput: document.getElementById("fileInput"),
-      dropTitle: document.getElementById("dropTitle"),
-      dropDesc: document.getElementById("dropDesc"),
-      convertControls: document.getElementById("convertControls"),
-      splitControls: document.getElementById("splitControls"),
-      compressControls: document.getElementById("compressControls"),
-      targetFormat: document.getElementById("targetFormat"),
-      splitPages: document.getElementById("splitPages"),
-      compressQuality: document.getElementById("compressQuality"),
-      clearBtn: document.getElementById("clearBtn"),
-      runBtn: document.getElementById("runBtn"),
-      queue: document.getElementById("queue"),
-      demoHint: document.getElementById("demoHint"),
     };
 
+    const RING_CIRC = 2 * Math.PI * 72;
+
+    function setHubProgress(pct, title, sub) {
+      els.hubRingFg.style.strokeDashoffset = RING_CIRC * (1 - pct / 100);
+      els.hubTitle.textContent = title;
+      els.hubSub.textContent = sub;
+    }
+
     function updateStatusUI() {
-      if (state.demoMode) {
-        els.statusPill.classList.remove("online");
-        els.statusText.textContent = "Demo Mode (Offline Preview)";
-        els.demoHint.classList.remove("hidden");
-      } else {
-        els.statusPill.classList.add("online");
-        els.statusText.textContent = "Backend Connected";
-        els.demoHint.classList.add("hidden");
-      }
+      els.statusPill.classList.toggle("online", !state.demoMode);
+      els.statusText.textContent = state.demoMode ? "Demo Mode (Offline Preview)" : "Backend Connected";
     }
 
     async function checkBackend() {
@@ -387,173 +349,279 @@
       updateStatusUI();
     });
 
-    function switchTab(tab) {
-      state.tab = tab;
-      els.tabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-      els.convertControls.classList.toggle("hidden", tab !== "convert");
-      els.splitControls.classList.toggle("hidden", tab !== "split");
-      els.compressControls.classList.toggle("hidden", tab !== "compress");
-
-      const copy = {
-        convert: ["Drop files here or click to browse", "Supports Word (.docx/.doc), Excel (.xlsx/.xls), PowerPoint (.pptx), PDF, and Images (.png/.jpg)"],
-        merge: ["Drop multiple PDFs to merge", "Files will be combined in the order listed below"],
-        split: ["Drop a PDF to split", "Extract specific page ranges or split every page"],
-        compress: ["Drop PDFs to compress", "Reduce file size while preserving readability"],
-      };
-      els.dropTitle.textContent = copy[tab][0];
-      els.dropDesc.textContent = copy[tab][1];
-      els.runBtn.textContent = tab === "convert" ? "Convert All" : tab === "merge" ? "Merge PDFs" : tab === "split" ? "Split PDF" : "Compress PDF";
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
     }
 
-    els.tabs.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-
-    function formatBytes(bytes) {
-      if (bytes < 1024) return bytes + " B";
-      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
-      return (bytes / 1048576).toFixed(2) + " MB";
+    function wedgePath(cx, cy, rIn, rOut, startAngle, endAngle) {
+      const p1 = polarToCartesian(cx, cy, rOut, endAngle);
+      const p2 = polarToCartesian(cx, cy, rOut, startAngle);
+      const p3 = polarToCartesian(cx, cy, rIn, startAngle);
+      const p4 = polarToCartesian(cx, cy, rIn, endAngle);
+      const largeArc = endAngle - startAngle <= 180 ? "0" : "1";
+      return [
+        `M ${p1.x} ${p1.y}`,
+        `A ${rOut} ${rOut} 0 ${largeArc} 0 ${p2.x} ${p2.y}`,
+        `L ${p3.x} ${p3.y}`,
+        `A ${rIn} ${rIn} 0 ${largeArc} 1 ${p4.x} ${p4.y}`,
+        "Z",
+      ].join(" ");
     }
 
-    function addFiles(fileList) {
-      for (const file of fileList) {
-        state.files.push({
-          id: crypto.randomUUID(),
-          file,
-          status: "queued",
-          progress: 0,
-          downloadUrl: null,
-          outName: null,
+    function buildWheel() {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const sliceDeg = 360 / WEDGE_DEFS.length;
+      const gap = 2.2;
+
+      WEDGE_DEFS.forEach((def, idx) => {
+        const start = idx * sliceDeg + gap / 2;
+        const end = (idx + 1) * sliceDeg - gap / 2;
+        const mid = (start + end) / 2;
+
+        const g = document.createElementNS(svgNS, "g");
+        g.classList.add("wedge-group");
+        g.dataset.wedgeId = def.id;
+
+        const path = document.createElementNS(svgNS, "path");
+        path.classList.add("wedge-path");
+        path.setAttribute("d", wedgePath(250, 250, 88, 236, start, end));
+
+        const labelPos = polarToCartesian(250, 250, 165, mid);
+        const title = document.createElementNS(svgNS, "text");
+        title.classList.add("wedge-label");
+        title.setAttribute("x", labelPos.x);
+        title.setAttribute("y", labelPos.y - 4);
+        title.textContent = def.label;
+
+        const sub = document.createElementNS(svgNS, "text");
+        sub.classList.add("wedge-sub");
+        sub.setAttribute("x", labelPos.x);
+        sub.setAttribute("y", labelPos.y + 13);
+        sub.textContent = def.sub;
+
+        g.append(path, title, sub);
+
+        g.addEventListener("click", () => {
+          state.activeWedge = def;
+          els.fileInput.accept = def.accept;
+          els.fileInput.multiple = def.multi;
+          els.fileInput.click();
         });
-      }
-      renderQueue();
+
+        g.addEventListener("dragenter", (e) => {
+          e.preventDefault();
+          g.classList.add("drag-active");
+          setHubProgress(0, def.label, "Release to convert");
+        });
+
+        g.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          g.classList.add("drag-active");
+        });
+
+        g.addEventListener("dragleave", (e) => {
+          if (!g.contains(e.relatedTarget)) {
+            g.classList.remove("drag-active");
+            setHubProgress(0, "Ready", "Drop on a slice");
+          }
+        });
+
+        g.addEventListener("drop", (e) => {
+          e.preventDefault();
+          g.classList.remove("drag-active");
+          if (e.dataTransfer.files.length) {
+            handleFiles(Array.from(e.dataTransfer.files), def);
+          }
+        });
+
+        els.wheel.appendChild(g);
+      });
     }
+
+    els.fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length && state.activeWedge) {
+        handleFiles(Array.from(e.target.files), state.activeWedge);
+      }
+      els.fileInput.value = "";
+    });
 
     function renderQueue() {
-      els.runBtn.disabled = state.files.length === 0;
-      els.queue.innerHTML = "";
-      for (const item of state.files) {
+      const doneItems = state.items.filter((i) => i.status === "done");
+      els.downloadAllBtn.disabled = doneItems.length === 0;
+
+      if (state.items.length === 0) {
+        els.queueList.innerHTML = `<div class="queue-empty">No files converted yet. Drag a file onto any wedge above.</div>`;
+        return;
+      }
+
+      els.queueList.innerHTML = "";
+      for (const item of state.items) {
         const row = document.createElement("div");
         row.className = "queue-item";
         row.innerHTML = `
-          <div class="file-meta">
-            <div class="file-name">${item.file.name}</div>
-            <div class="file-sub">${formatBytes(item.file.size)}</div>
+          <div class="item-info">
+            <div class="item-name">${item.outName}</div>
+            <div class="item-meta">${item.actionLabel}</div>
           </div>
           <div>
-            ${item.downloadUrl
+            ${item.status === "done"
               ? `<a class="btn btn-primary" href="${item.downloadUrl}" download="${item.outName}">Download</a>`
-              : `<span class="badge ${item.status === "done" ? "done" : item.status === "error" ? "error" : item.status === "working" ? "working" : ""}">${item.status.toUpperCase()}</span>`
+              : `<span class="badge ${item.status === "error" ? "error" : ""}">${item.status.toUpperCase()}</span>`
             }
           </div>
-          <div class="progress-wrap"><div class="progress-bar" style="width:${item.progress}%"></div></div>
         `;
-        els.queue.appendChild(row);
+        els.queueList.appendChild(row);
       }
     }
 
-    els.dropzone.addEventListener("click", () => els.fileInput.click());
-    els.fileInput.addEventListener("change", (e) => addFiles(e.target.files));
-    els.dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      els.dropzone.classList.add("dragover");
-    });
-    els.dropzone.addEventListener("dragleave", () => els.dropzone.classList.remove("dragover"));
-    els.dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      els.dropzone.classList.remove("dragover");
-      if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-    });
-
-    els.clearBtn.addEventListener("click", () => {
-      state.files = [];
-      els.fileInput.value = "";
-      renderQueue();
-    });
-
-    async function simulateItem(item, outName) {
-      item.status = "working";
-      for (let p = 15; p <= 100; p += 20) {
-        item.progress = Math.min(p, 100);
-        renderQueue();
-        await new Promise((r) => setTimeout(r, 180));
-      }
-      const blob = new Blob([`Mock converted output for ${item.file.name} -> ${outName}`], { type: "application/octet-stream" });
-      item.downloadUrl = URL.createObjectURL(blob);
-      item.outName = outName;
-      item.status = "done";
-      renderQueue();
-    }
-
-    async function processQueue() {
-      els.runBtn.disabled = true;
+    async function handleFiles(files, wedge) {
       if (state.demoMode) {
-        if (state.tab === "merge") {
-          await simulateItem(state.files[0], "merged.pdf");
-          state.files.slice(1).forEach((f) => { f.status = "done"; f.progress = 100; });
+        const jobs = wedge.id === "merge"
+          ? [{ name: "merged.pdf", blob: new Blob(["Mock merged PDF"], { type: "application/pdf" }) }]
+          : files.map((f) => {
+              const base = f.name.replace(/\.[^.]+$/, "");
+              const ext = wedge.id === "to-image" ? "zip" : wedge.target;
+              return { name: `${base}.${ext}`, blob: new Blob([`Mock ${wedge.label} output for ${f.name}`]) };
+            });
+
+        for (let i = 0; i < jobs.length; i++) {
+          const item = { outName: jobs[i].name, actionLabel: `${wedge.label} (Demo)`, status: "working", downloadUrl: null, blob: jobs[i].blob };
+          state.items.unshift(item);
           renderQueue();
-        } else {
-          const ext = state.tab === "convert" ? els.targetFormat.value : "pdf";
-          for (const item of state.files) {
-            const base = item.file.name.replace(/\.[^.]+$/, "");
-            await simulateItem(item, `${base}.${ext}`);
+          for (let p = 20; p <= 100; p += 25) {
+            setHubProgress(p, `${p}%`, jobs[i].name);
+            await new Promise((r) => setTimeout(r, 120));
           }
-        }
-        els.runBtn.disabled = false;
-        return;
-      }
-
-      if (state.tab === "merge") {
-        const fd = new FormData();
-        state.files.forEach((f) => fd.append("files", f.file));
-        state.files.forEach((f) => { f.status = "working"; f.progress = 50; });
-        renderQueue();
-        const res = await fetch("/api/pdf/merge", { method: "POST", body: fd });
-        if (res.ok) {
-          const data = await res.json();
-          state.files[0].downloadUrl = data.download_url;
-          state.files[0].outName = data.filename;
-          state.files.forEach((f) => { f.status = "done"; f.progress = 100; });
-        } else {
-          state.files.forEach((f) => { f.status = "error"; });
-        }
-        renderQueue();
-        els.runBtn.disabled = false;
-        return;
-      }
-
-      for (const item of state.files) {
-        item.status = "working";
-        item.progress = 35;
-        renderQueue();
-        const fd = new FormData();
-        fd.append("file", item.file);
-        let endpoint = "/api/convert";
-        if (state.tab === "convert") fd.append("target_format", els.targetFormat.value);
-        if (state.tab === "split") {
-          endpoint = "/api/pdf/split";
-          fd.append("pages", els.splitPages.value);
-        }
-        if (state.tab === "compress") {
-          endpoint = "/api/pdf/compress";
-          fd.append("quality", els.compressQuality.value);
-        }
-        try {
-          const res = await fetch(endpoint, { method: "POST", body: fd });
-          if (!res.ok) throw new Error("Conversion failed");
-          const data = await res.json();
-          item.progress = 100;
+          item.downloadUrl = URL.createObjectURL(jobs[i].blob);
           item.status = "done";
-          item.downloadUrl = data.download_url;
+          renderQueue();
+        }
+        setHubProgress(100, "Done", `${jobs.length} file(s) ready`);
+        setTimeout(() => setHubProgress(0, "Ready", "Drop on a slice"), 1400);
+        return;
+      }
+
+      if (wedge.id === "merge") {
+        const item = { outName: "merged.pdf", actionLabel: wedge.label, status: "working", downloadUrl: null };
+        state.items.unshift(item);
+        renderQueue();
+        setHubProgress(45, "Merging...", `${files.length} PDFs`);
+        const fd = new FormData();
+        files.forEach((f) => fd.append("files", f));
+        try {
+          const res = await fetch(wedge.endpoint, { method: "POST", body: fd });
+          if (!res.ok) throw new Error();
+          const data = await res.json();
           item.outName = data.filename;
+          item.downloadUrl = data.download_url;
+          item.status = "done";
+          setHubProgress(100, "Done", "Merged PDF ready");
+        } catch {
+          item.status = "error";
+          setHubProgress(0, "Error", "Merge failed");
+        }
+        renderQueue();
+        return;
+      }
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const item = { outName: f.name, actionLabel: wedge.label, status: "working", downloadUrl: null };
+        state.items.unshift(item);
+        renderQueue();
+        setHubProgress(Math.round(((i + 0.4) / files.length) * 100), "Converting...", f.name);
+
+        const fd = new FormData();
+        fd.append("file", f);
+        if (wedge.endpoint === "/api/convert") fd.append("target_format", wedge.target);
+        if (wedge.id === "compress") fd.append("quality", "medium");
+
+        try {
+          const res = await fetch(wedge.endpoint, { method: "POST", body: fd });
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          item.outName = data.filename;
+          item.downloadUrl = data.download_url;
+          item.status = "done";
         } catch {
           item.status = "error";
         }
         renderQueue();
       }
-      els.runBtn.disabled = false;
+      setHubProgress(100, "Done", `${files.length} file(s)`);
+      setTimeout(() => setHubProgress(0, "Ready", "Drop on a slice"), 1400);
     }
 
-    els.runBtn.addEventListener("click", processQueue);
-    switchTab("convert");
+    // Minimal store-only ZIP builder for "Download All (.zip)"
+    function createZipBlob(entries) {
+      const encoder = new TextEncoder();
+      const parts = [];
+      const central = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.name);
+        const data = new Uint8Array(entry.data);
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        local.set(nameBytes, 30);
+
+        const cd = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(cd.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        cd.set(nameBytes, 46);
+
+        parts.push(local, data);
+        central.push(cd);
+        offset += local.length + data.length;
+      }
+
+      const centralSize = central.reduce((s, c) => s + c.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+
+      return new Blob([...parts, ...central, eocd], { type: "application/zip" });
+    }
+
+    els.downloadAllBtn.addEventListener("click", async () => {
+      const done = state.items.filter((i) => i.status === "done");
+      if (!done.length) return;
+      const entries = [];
+      for (const item of done) {
+        const res = await fetch(item.downloadUrl);
+        entries.push({ name: item.outName, data: await res.arrayBuffer() });
+      }
+      const zipUrl = URL.createObjectURL(createZipBlob(entries));
+      const a = document.createElement("a");
+      a.href = zipUrl;
+      a.download = "docuforge_converted.zip";
+      a.click();
+    });
+
+    els.clearBtn.addEventListener("click", () => {
+      state.items = [];
+      setHubProgress(0, "Ready", "Drop on a slice");
+      renderQueue();
+    });
+
+    buildWheel();
     checkBackend();
   </script>
 </body>
